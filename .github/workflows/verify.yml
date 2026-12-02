@@ -1,0 +1,22 @@
+name: Verify Relay
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -v
+      - run: python -m scripts.demo
+      - run: python -m scripts.benchmark --jobs 500 > benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-python-${{ matrix.python }}
+          path: benchmark.json
