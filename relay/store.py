@@ -140,3 +140,23 @@ class Store:
 
     def events(self, job_id):
         return [dict(row) for row in self.db.execute('SELECT * FROM events WHERE job_id=? ORDER BY seq', (job_id,))]
+
+    def compact_events(self, keep_terminal=3):
+        """Bound terminal event histories without deleting idempotency records.
+
+        Active job histories are preserved. The last N terminal events survive;
+        this is logical compaction, not a promise to shrink the database file.
+        """
+        if type(keep_terminal) is not int or keep_terminal < 1:
+            raise ValueError('keep_terminal must be a positive integer')
+        with self.transaction():
+            cursor = self.db.execute('''
+                DELETE FROM events WHERE seq IN (
+                    SELECT seq FROM (
+                        SELECT e.seq, ROW_NUMBER() OVER (
+                            PARTITION BY e.job_id ORDER BY e.seq DESC) AS rank
+                        FROM events e JOIN jobs j ON j.id=e.job_id
+                        WHERE j.state IN ('succeeded','dead')
+                    ) WHERE rank > ?
+                )''', (keep_terminal,))
+            return cursor.rowcount

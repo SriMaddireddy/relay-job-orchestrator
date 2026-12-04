@@ -50,3 +50,12 @@ through the API/CLI. Latency histograms, queue-age metrics and operational alert
 remain work for the next bounded milestone. The current retry queue is polled;
 there is no persistent worker supervisor. A CLI drain exiting with delayed work is
 expected and documented, not evidence of eventual delivery without another run.
+
+### Terminal event compaction
+
+Operators can call `store.compact_events(keep_terminal=3)` during maintenance.
+It returns the deleted event count and preserves at least one newest event per
+terminal job. Active jobs are excluded in the same write transaction, and job
+records are never removed, preserving admission idempotency. Compacted history
+cannot reconstruct all prior attempts. Export needed audit history beforehand.
+This does not erase payloads/results, bound total job count, or shrink SQLite files.

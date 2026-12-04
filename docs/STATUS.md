@@ -38,3 +38,13 @@ Not required for this bounded single-host lab: Kubernetes, paid hosting, distrib
 HA, arbitrary code execution, graphical dashboard, new databases, or feature parity
 with production task queues. Event retention and worker lifecycle remain completion
 blockers; the overall project is not declared complete by this first milestone.
+
+## 2026-12-04: terminal event retention
+
+AI-assisted change: Store.compact_events(keep_terminal=3) transactionally retains
+only the newest N events for terminal jobs. Active histories, job records, results
+and idempotency keys remain intact. Repeated compaction is idempotent. Python
+unit suite: 16 distinct tests passed; crash/retry demo passed. Worker lifecycle
+and broader operational audit remain outstanding. This addresses event-history
+growth only; job payloads still accumulate and file space is not automatically
+reclaimed. No full storage-bound or project-completion claim is made.
